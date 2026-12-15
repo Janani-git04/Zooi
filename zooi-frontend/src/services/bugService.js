@@ -1,8 +1,8 @@
 
-const API_BASE_URL = "http://localhost:8080/api/bugs";
+const API_BASE_URL = "https://zooi-production.up.railway.app/api";
 
 export async function getAllBugs() {
-  const response = await fetch(API_BASE_URL, {
+  const response = await fetch(`${API_BASE_URL}/bugs`, {
     credentials: "include",
   });
 
@@ -14,7 +14,7 @@ export async function getAllBugs() {
 }
 
 export async function createBug(bug) {
-  const response = await fetch(API_BASE_URL, {
+  const response = await fetch(`${API_BASE_URL}/bugs`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -31,7 +31,7 @@ export async function createBug(bug) {
 }
 
 export async function deleteBug(id) {
-  const response = await fetch(`${API_BASE_URL}/${id}`, {
+  const response = await fetch(`${API_BASE_URL}/bugs/${id}`, {
     method: "DELETE",
     credentials: "include",
   });
@@ -42,7 +42,7 @@ export async function deleteBug(id) {
 }
 
 export async function updateBugStatus(id, status) {
-  const response = await fetch(`${API_BASE_URL}/${id}/status`, {
+  const response = await fetch(`${API_BASE_URL}/bugs/${id}/status`, {
     method: "PATCH",
     headers: {
       "Content-Type": "application/json",
@@ -59,7 +59,7 @@ export async function updateBugStatus(id, status) {
 }
 
 export async function analyzeBug(title, description) {
-  const response = await fetch("http://localhost:8080/api/ai/analyze", {
+  const response = await fetch(`${API_BASE_URL}/ai/analyze`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",

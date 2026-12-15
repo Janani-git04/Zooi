@@ -30,11 +30,7 @@ public class SecurityConfig {
 
         http
             .cors(Customizer.withDefaults())
-
-            // CSRF is temporarily disabled for the current
-            // local React + session setup.
             .csrf(csrf -> csrf.disable())
-
             .formLogin(form -> form.disable())
             .httpBasic(basic -> basic.disable())
             .logout(logout -> logout.disable())
@@ -46,8 +42,6 @@ public class SecurityConfig {
             )
 
             .authorizeHttpRequests(auth -> auth
-
-                // Login and registration must remain accessible
                 .requestMatchers(
                     "/api/auth/register",
                     "/api/auth/login",
@@ -55,13 +49,11 @@ public class SecurityConfig {
                     "/api/auth/logout"
                 ).permitAll()
 
-                // Bug and AI APIs require authentication
                 .requestMatchers(
                     "/api/bugs/**",
                     "/api/ai/**"
                 ).authenticated()
 
-                // Keep other existing application routes accessible
                 .anyRequest().permitAll()
             );
 
@@ -74,7 +66,10 @@ public class SecurityConfig {
         CorsConfiguration config = new CorsConfiguration();
 
         config.setAllowedOrigins(
-            List.of("http://localhost:5173")
+            List.of(
+                "http://localhost:5173",
+                "https://radiant-beauty-production-7264a2d4.up.railway.app"
+            )
         );
 
         config.setAllowedMethods(

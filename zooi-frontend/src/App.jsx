@@ -7,6 +7,8 @@ import { useEffect, useState } from "react";
 import "./App.css";
 import { getAllBugs, createBug } from "./services/bugService";
 
+const API_BASE_URL = "https://zooi-production.up.railway.app/api";
+
 const initialBugs = [
   { id: "BUG-001", title: "Login page crashes on submission", project: "Authentication", severity: "Critical", status: "Open" },
   { id: "BUG-002", title: "Dashboard loading takes too long", project: "Dashboard", severity: "High", status: "In Progress" },
@@ -17,124 +19,132 @@ const initialBugs = [
 
 function App() {
   const [currentUser, setCurrentUser] = useState(null);
-const [authChecked, setAuthChecked] = useState(false);
-const handleLogin = (user) => {
-  setCurrentUser(user);
-};
-const handleLogout = async () => {
-  try {
-    await fetch("http://localhost:8080/api/auth/logout", {
-      method: "POST",
-      credentials: "include",
-    });
+  const [authChecked, setAuthChecked] = useState(false);
 
-    setCurrentUser(null);
-    setShowUserMenu(false);
-    localStorage.removeItem("zooiProfileName");
-    localStorage.removeItem("zooiProfileEmail");
-  } catch (error) {
-    console.error("Logout failed:", error);
-    alert("Unable to logout. Please try again.");
-  }
-};
-useEffect(() => {
-  fetch("http://localhost:8080/api/auth/me", {
-    credentials: "include",
-  })
-    .then((response) => {
-      if (!response.ok) return null;
-      return response.json();
-    })
-    .then((user) => {
-      if (user) {
-        setCurrentUser(user);
-      }
-    })
-    .catch((error) => {
-      console.error("Session check failed:", error);
-    })
-    .finally(() => {
-      setAuthChecked(true);
-    });
-}, []);
-  const [bugs, setBugs] = useState([]);
-  useEffect(() => {
-  if (!currentUser) {
-    setBugs([]);
-    return;
-  }
+  const handleLogin = (user) => {
+    setCurrentUser(user);
+  };
 
-  async function loadBugs() {
+  const handleLogout = async () => {
     try {
-      const data = await getAllBugs();
-
-      const formattedBugs = data.map((bug) => {
-        const severity = bug.severity
-          ? bug.severity.charAt(0).toUpperCase() +
-            bug.severity.slice(1).toLowerCase()
-          : "Low";
-
-        const statusMap = {
-          OPEN: "Open",
-          "IN PROGRESS": "In Progress",
-          IN_PROGRESS: "In Progress",
-          RESOLVED: "Resolved",
-        };
-
-        return {
-          ...bug,
-          databaseId: bug.id,
-          id: `BUG-${String(bug.id).padStart(3, "0")}`,
-          severity,
-          status:
-            statusMap[String(bug.status || "OPEN").toUpperCase()] ||
-            bug.status,
-          project: bug.project || "General",
-          category: bug.category || "Other",
-          priority: bug.priority || severity,
-        };
+      await fetch(`${API_BASE_URL}/auth/logout`, {
+        method: "POST",
+        credentials: "include",
       });
 
-      setBugs(formattedBugs);
+      setCurrentUser(null);
+      setShowUserMenu(false);
+      localStorage.removeItem("zooiProfileName");
+      localStorage.removeItem("zooiProfileEmail");
     } catch (error) {
-      console.error("Error loading bugs:", error);
+      console.error("Logout failed:", error);
+      alert("Unable to logout. Please try again.");
     }
-  }
+  };
 
-  loadBugs();
-}, [currentUser]);
-  
+  useEffect(() => {
+    fetch(`${API_BASE_URL}/auth/me`, {
+      credentials: "include",
+    })
+      .then((response) => {
+        if (!response.ok) return null;
+        return response.json();
+      })
+      .then((user) => {
+        if (user) {
+          setCurrentUser(user);
+        }
+      })
+      .catch((error) => {
+        console.error("Session check failed:", error);
+      })
+      .finally(() => {
+        setAuthChecked(true);
+      });
+  }, []);
+
+  const [bugs, setBugs] = useState([]);
+
+  useEffect(() => {
+    if (!currentUser) {
+      setBugs([]);
+      return;
+    }
+
+    async function loadBugs() {
+      try {
+        const data = await getAllBugs();
+
+        const formattedBugs = data.map((bug) => {
+          const severity = bug.severity
+            ? bug.severity.charAt(0).toUpperCase() +
+              bug.severity.slice(1).toLowerCase()
+            : "Low";
+
+          const statusMap = {
+            OPEN: "Open",
+            "IN PROGRESS": "In Progress",
+            IN_PROGRESS: "In Progress",
+            RESOLVED: "Resolved",
+          };
+
+          return {
+            ...bug,
+            databaseId: bug.id,
+            id: `BUG-${String(bug.id).padStart(3, "0")}`,
+            severity,
+            status:
+              statusMap[String(bug.status || "OPEN").toUpperCase()] ||
+              bug.status,
+            project: bug.project || "General",
+            category: bug.category || "Other",
+            priority: bug.priority || severity,
+          };
+        });
+
+        setBugs(formattedBugs);
+      } catch (error) {
+        console.error("Error loading bugs:", error);
+      }
+    }
+
+    loadBugs();
+  }, [currentUser]);
+
   const [activePage, setActivePage] = useState("Dashboard");
   const [search, setSearch] = useState("");
   const [activeFilter, setActiveFilter] = useState("All");
   const [showForm, setShowForm] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
-const [showUserMenu, setShowUserMenu] = useState(false);
-const [activeUserModal, setActiveUserModal] = useState("");
+  const [showUserMenu, setShowUserMenu] = useState(false);
+  const [activeUserModal, setActiveUserModal] = useState("");
 
-const [profileName, setProfileName] = useState(
-  () => localStorage.getItem("zooiProfileName") || "Workspace Admin"
-);
-useEffect(() => {
-  if (currentUser) {
-    setProfileName(currentUser.name);
-    localStorage.setItem("zooiProfileName", currentUser.name);
-  }
-}, [currentUser]);
+  const [profileName, setProfileName] = useState(
+    () => localStorage.getItem("zooiProfileName") || "Workspace Admin"
+  );
 
-const [profileEmail, setProfileEmail] = useState(
-  () => localStorage.getItem("zooiProfileEmail") || "admin@zooi.com"
-);
-useEffect(() => {
-  if (currentUser) {
-    setProfileEmail(currentUser.email);
-    localStorage.setItem("zooiProfileEmail", currentUser.email);
-  }
-}, [currentUser]);
+  useEffect(() => {
+    if (currentUser) {
+      setProfileName(currentUser.name);
+      localStorage.setItem("zooiProfileName", currentUser.name);
+    }
+  }, [currentUser]);
 
-const [workspaceName, setWorkspaceName] = useState(
-  () => localStorage.getItem("zooiWorkspaceName") || "Zooi Workspace"
-);
+  const [profileEmail, setProfileEmail] = useState(
+    () => localStorage.getItem("zooiProfileEmail") || "admin@zooi.com"
+  );
+
+  useEffect(() => {
+    if (currentUser) {
+      setProfileEmail(currentUser.email);
+      localStorage.setItem("zooiProfileEmail", currentUser.email);
+    }
+  }, [currentUser]);
+
+  const [workspaceName, setWorkspaceName] = useState(
+    () => localStorage.getItem("zooiWorkspaceName") || "Zooi Workspace"
+  );
+
   const [title, setTitle] = useState("");
   const [project, setProject] = useState("");
   const [description, setDescription] = useState("");
@@ -155,46 +165,46 @@ const [workspaceName, setWorkspaceName] = useState(
   });
 
   const addBug = async (e) => {
-  e.preventDefault();
+    e.preventDefault();
 
-  const newBug = {
-    title,
-    project,
-    description,
-    category,
-    severity,
-    priority,
-    status: "Open",
-  };
-
-  try {
-    const savedBug = await createBug(newBug);
-
-    const formattedBug = {
-      ...savedBug,
-      databaseId: savedBug.id,
-      id: `BUG-${String(savedBug.id).padStart(3, "0")}`,
+    const newBug = {
+      title,
+      project,
+      description,
+      category,
+      severity,
+      priority,
       status: "Open",
-      attachmentName: attachment ? attachment.name : "",
     };
 
-    setBugs((previousBugs) => [formattedBug, ...previousBugs]);
+    try {
+      const savedBug = await createBug(newBug);
 
-    setTitle("");
-    setProject("");
-    setDescription("");
-    setCategory("Frontend");
-    setSeverity("Medium");
-    setPriority("Medium");
-    setAttachment(null);
+      const formattedBug = {
+        ...savedBug,
+        databaseId: savedBug.id,
+        id: `BUG-${String(savedBug.id).padStart(3, "0")}`,
+        status: "Open",
+        attachmentName: attachment ? attachment.name : "",
+      };
 
-    setShowForm(false);
-    setShowSuccess(true);
-  } catch (error) {
-    console.error("Error saving bug:", error);
-    alert("Unable to save bug report. Please try again.");
-  }
-}; 
+      setBugs((previousBugs) => [formattedBug, ...previousBugs]);
+
+      setTitle("");
+      setProject("");
+      setDescription("");
+      setCategory("Frontend");
+      setSeverity("Medium");
+      setPriority("Medium");
+      setAttachment(null);
+
+      setShowForm(false);
+      setShowSuccess(true);
+    } catch (error) {
+      console.error("Error saving bug:", error);
+      alert("Unable to save bug report. Please try again.");
+    }
+  };
 
   const openBugs = bugs.filter((b) => b.status === "Open").length;
   const progressBugs = bugs.filter((b) => b.status === "In Progress").length;
@@ -202,14 +212,14 @@ const [workspaceName, setWorkspaceName] = useState(
   const criticalBugs = bugs.filter((b) => b.severity === "Critical").length;
 
   if (!authChecked) {
-  return <div>Loading Zooi...</div>;
-}
+    return <div>Loading Zooi...</div>;
+  }
 
-if (!currentUser) {
-  return <Auth onLogin={handleLogin} />;
-}
+  if (!currentUser) {
+    return <Auth onLogin={handleLogin} />;
+  }
 
-return (
+  return (
     <div className="app">
       <aside className="sidebar">
         <div className="brand">
@@ -238,49 +248,50 @@ return (
 
         <div className="sidebar-bottom">
           <div className="user-avatar">
-  {profileName.charAt(0).toUpperCase()}
-</div>
+            {profileName.charAt(0).toUpperCase()}
+          </div>
 
-<div className="user-info">
-  <strong>{profileName}</strong>
-  <span>Administrator</span>
-</div>
-           <button
-  className="user-menu"
-  onClick={() => setShowUserMenu(!showUserMenu)}
->
-  •••
-</button>
+          <div className="user-info">
+            <strong>{profileName}</strong>
+            <span>Administrator</span>
+          </div>
+
+          <button
+            className="user-menu"
+            onClick={() => setShowUserMenu(!showUserMenu)}
+          >
+            •••
+          </button>
         </div>
+
         {showUserMenu && (
-  <div className="user-dropdown">
-    <button onClick={() => {
-  setActiveUserModal("profile");
-  setShowUserMenu(false);
-}}>
-  My Profile
-</button>
+          <div className="user-dropdown">
+            <button onClick={() => {
+              setActiveUserModal("profile");
+              setShowUserMenu(false);
+            }}>
+              My Profile
+            </button>
 
-<button onClick={() => {
-  setActiveUserModal("settings");
-  setShowUserMenu(false);
-}}>
-  Workspace Settings
-</button>
-<button onClick={handleLogout}>
-  Logout
-</button>
+            <button onClick={() => {
+              setActiveUserModal("settings");
+              setShowUserMenu(false);
+            }}>
+              Workspace Settings
+            </button>
 
-
-  </div>
-)}
+            <button onClick={handleLogout}>
+              Logout
+            </button>
+          </div>
+        )}
       </aside>
 
       <main className="main-content" id="dashboard">
-
         <header className="topbar">
           <div>
-<p className="breadcrumb">{workspaceName} / {activePage}</p>            <h1>{activePage}</h1>
+            <p className="breadcrumb">{workspaceName} / {activePage}</p>
+            <h1>{activePage}</h1>
           </div>
         </header>
 
@@ -449,11 +460,9 @@ return (
           <AIAssistant bugs={bugs} />
         )}
 
-        {/* Report a Bug Form */}
         {showForm && (
           <div className="modal-backdrop">
             <form className="bug-form" onSubmit={addBug}>
-
               <div className="form-heading">
                 <div>
                   <h3>Report a Bug</h3>
@@ -558,32 +567,20 @@ return (
               >
                 Submit Bug Report
               </button>
-
             </form>
           </div>
         )}
 
-        {/* Success Confirmation */}
         {showSuccess && (
           <div className="modal-backdrop">
             <div className="success-modal">
-
               <div className="success-icon">✓</div>
-
               <h2>Report Submitted!</h2>
-
-              <p>
-                Your bug report has been successfully submitted.
-              </p>
-
-              <span className="success-status">
-                Status: Open
-              </span>
-
+              <p>Your bug report has been successfully submitted.</p>
+              <span className="success-status">Status: Open</span>
               <p className="success-note">
                 Your issue is now in the Bug Reports section.
               </p>
-
               <button
                 className="primary-button submit-button"
                 onClick={() => {
@@ -593,90 +590,88 @@ return (
               >
                 View Bug Reports
               </button>
-
             </div>
           </div>
         )}
+
         {activeUserModal && (
-  <div className="modal-backdrop">
-    <div className="user-settings-modal">
+          <div className="modal-backdrop">
+            <div className="user-settings-modal">
+              <div className="form-heading">
+                <div>
+                  <h3>
+                    {activeUserModal === "profile"
+                      ? "My Profile"
+                      : "Workspace Settings"}
+                  </h3>
+                  <p>
+                    {activeUserModal === "profile"
+                      ? "Manage your administrator details."
+                      : "Customize your workspace."}
+                  </p>
+                </div>
 
-      <div className="form-heading">
-        <div>
-          <h3>
-            {activeUserModal === "profile"
-              ? "My Profile"
-              : "Workspace Settings"}
-          </h3>
-          <p>
-            {activeUserModal === "profile"
-              ? "Manage your administrator details."
-              : "Customize your workspace."}
-          </p>
-        </div>
+                <button
+                  className="close-button"
+                  onClick={() => setActiveUserModal("")}
+                >
+                  ×
+                </button>
+              </div>
 
-        <button
-          className="close-button"
-          onClick={() => setActiveUserModal("")}
-        >
-          ×
-        </button>
-      </div>
+              {activeUserModal === "profile" && (
+                <>
+                  <label>Administrator Name</label>
+                  <input
+                    value={profileName}
+                    onChange={(e) => setProfileName(e.target.value)}
+                    placeholder="Enter your name"
+                  />
 
-      {activeUserModal === "profile" && (
-        <>
-          <label>Administrator Name</label>
-          <input
-            value={profileName}
-            onChange={(e) => setProfileName(e.target.value)}
-            placeholder="Enter your name"
-          />
+                  <label>Email Address</label>
+                  <input
+                    type="email"
+                    value={profileEmail}
+                    onChange={(e) => setProfileEmail(e.target.value)}
+                    placeholder="Enter your email"
+                  />
+                </>
+              )}
 
-          <label>Email Address</label>
-          <input
-            type="email"
-            value={profileEmail}
-            onChange={(e) => setProfileEmail(e.target.value)}
-            placeholder="Enter your email"
-          />
-        </>
-      )}
+              {activeUserModal === "settings" && (
+                <>
+                  <label>Workspace Name</label>
+                  <input
+                    value={workspaceName}
+                    onChange={(e) => setWorkspaceName(e.target.value)}
+                    placeholder="Enter workspace name"
+                  />
+                </>
+              )}
 
-      {activeUserModal === "settings" && (
-        <>
-          <label>Workspace Name</label>
-          <input
-            value={workspaceName}
-            onChange={(e) => setWorkspaceName(e.target.value)}
-            placeholder="Enter workspace name"
-          />
-        </>
-      )}
+              <div className="user-modal-actions">
+                <button
+                  className="secondary-button"
+                  onClick={() => setActiveUserModal("")}
+                >
+                  Cancel
+                </button>
 
-      <div className="user-modal-actions">
-        <button
-          className="secondary-button"
-          onClick={() => setActiveUserModal("")}
-        >
-          Cancel
-        </button>
-
-        <button
-          className="primary-button"
-          onClick={() => {
-            localStorage.setItem("zooiProfileName", profileName);
-            localStorage.setItem("zooiProfileEmail", profileEmail);
-            localStorage.setItem("zooiWorkspaceName", workspaceName);
-            setActiveUserModal("");
-          }}
-        >
-          Save Changes
-        </button>
-      </div>
-
-    </div>
-  </div>
-)}
+                <button
+                  className="primary-button"
+                  onClick={() => {
+                    localStorage.setItem("zooiProfileName", profileName);
+                    localStorage.setItem("zooiProfileEmail", profileEmail);
+                    localStorage.setItem("zooiWorkspaceName", workspaceName);
+                    setActiveUserModal("");
+                  }}
+                >
+                  Save Changes
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </main>
     </div>
   );

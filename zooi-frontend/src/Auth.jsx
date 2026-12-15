@@ -1,4 +1,7 @@
+
 import { useState } from "react";
+
+const API_BASE_URL = "https://zooi-production.up.railway.app/api";
 
 function Auth({ onLogin }) {
   const [isLogin, setIsLogin] = useState(true);
@@ -17,7 +20,7 @@ function Auth({ onLogin }) {
       const endpoint = isLogin ? "login" : "register";
 
       const response = await fetch(
-        `http://localhost:8080/api/auth/${endpoint}`,
+        `${API_BASE_URL}/auth/${endpoint}`,
         {
           method: "POST",
           headers: {

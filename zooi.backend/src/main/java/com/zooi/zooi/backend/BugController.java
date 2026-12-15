@@ -1,3 +1,4 @@
+
 package com.zooi.zooi.backend;
 
 import com.zooi.zooi.backend.entity.Bug;
@@ -14,7 +15,10 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/bugs")
-@CrossOrigin(origins = "http://localhost:5173")
+@CrossOrigin(origins = {
+    "http://localhost:5173",
+    "https://radiant-beauty-production-7264a2d4.up.railway.app"
+})
 public class BugController {
 
     private final BugService bugService;

@@ -11,7 +11,10 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/ai")
-@CrossOrigin(origins = "http://localhost:5173")
+@CrossOrigin(origins = {
+    "http://localhost:5173",
+    "https://radiant-beauty-production-7264a2d4.up.railway.app"
+})
 public class AIController {
 
     private final GeminiService geminiService;
@@ -44,12 +47,12 @@ public class AIController {
         } catch (ResponseStatusException e) {
             throw e;
         } catch (Exception e) {
-    e.printStackTrace();
+            e.printStackTrace();
 
-    throw new ResponseStatusException(
-        HttpStatus.INTERNAL_SERVER_ERROR,
-        "AI analysis failed. Please try again."
-    );
-}
+            throw new ResponseStatusException(
+                HttpStatus.INTERNAL_SERVER_ERROR,
+                "AI analysis failed. Please try again."
+            );
+        }
     }
 }
